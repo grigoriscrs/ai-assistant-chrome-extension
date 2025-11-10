@@ -1,0 +1,49 @@
+{
+  "manifest_version": 3,
+  "name": "AI Website Assistant",
+  "version": "1.0",
+  "description": "An AI assistant that floats on any page and can answer questions about it.",
+  "permissions": [
+    "storage",
+    "activeTab",
+    "scripting"
+  ],
+  "host_permissions": [
+    "https://generativelanguage.googleapis.com/*"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "options_ui": {
+    "page": "options.html",
+    "open_in_tab": true
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "<all_urls>"
+      ],
+      "js": [
+        "content_script.js"
+      ],
+      "css": []
+    }
+  ],
+  "web_accessible_resources": [
+    {
+      "resources": [
+        "chat_ui.html",
+        "chat_ui.css",
+        "chat_ui.js",
+        "options.html",
+        "options.js"
+      ],
+      "matches": [
+        "<all_urls>"
+      ]
+    }
+  ],
+  "action": {
+    "default_title": "AI Website Assistant"
+  }
+}

@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Chat UI</title>
+    <link rel="stylesheet" href="chat_ui.css">
+</head>
+
+<body>
+    <!-- The root element for our app -->
+    <div id="root" class="app-container">
+        
+        <!-- Header Bar -->
+        <div class="header-bar">
+            <div class="header-icon">R</div> <!-- Using 'R' for Robot as icon -->
+            <div>
+                <h1 class="header-title">AI Assistant</h1>
+                <p class="header-domain">Context: <span id="header-domain-span">loading...</span></p>
+            </div>
+        </div>
+
+        <!-- Chat Messages -->
+        <div id="chat-container">
+            <div class="empty-chat">
+                <div class="empty-chat-icon">👋</div>
+                <p>Ask a question about <span id="empty-chat-domain-span">this page</span> to begin.</p>
+            </div>
+        </div>
+        
+        <!-- Chat Input -->
+        <div class="chat-input-form">
+            <input type="text" id="chat-input" placeholder="Ask a question..." />
+            <button class="form-button" id="brainstorm-button" title="Brainstorm">✨</button>
+            <button class="form-button" id="search-button" title="Search Website">➤</button> <!-- Using '➤' as send icon -->
+        </div>
+
+    </div>
+    
+    <!--
+      The inline script has been removed.
+      We now load the JavaScript from an external file, which is allowed by the CSP.
+    -->
+    <script src="chat_ui.js"></script>
+</body>
+</html>

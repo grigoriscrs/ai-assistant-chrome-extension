@@ -1,0 +1,26 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>AI Assistant Options</title>
+    <style>
+      body { font-family: Arial, sans-serif; padding: 1rem; }
+      label { display:block; margin-bottom:0.5rem; font-weight:600 }
+      input[type="text"] { width:100%; padding:0.5rem; margin-bottom:1rem; }
+      button { padding:0.5rem 1rem; }
+      .hint { font-size:0.9rem; color:#555 }
+    </style>
+  </head>
+  <body>
+    <h1>AI Assistant Options</h1>
+    <p class="hint">Set your Google Generative API key (kept in <code>chrome.storage.sync</code>).</p>
+    <label for="apiKey">API Key</label>
+    <input id="apiKey" type="text" placeholder="Enter your API key" />
+    <div>
+      <button id="save">Save</button>
+      <button id="clear">Clear</button>
+    </div>
+    <script src="options.js"></script>
+  </body>
+</html>
