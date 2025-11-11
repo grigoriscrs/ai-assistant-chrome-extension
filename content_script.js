@@ -269,4 +269,64 @@
     // 5. Add elements to the page
     document.body.appendChild(chatButton);
     document.body.appendChild(chatIframe);
+
+    // Extract a concise page context to help the assistant answer page-specific questions
+    function extractPageContext() {
+        try {
+            const title = document.title || '';
+            const url = window.location.href;
+            const metaDesc = (document.querySelector('meta[name="description"]') || {}).content || '';
+
+            // Collect top headings (h1-h3)
+            const headings = Array.from(document.querySelectorAll('h1, h2, h3'))
+                .map(h => h.innerText.trim())
+                .filter(Boolean)
+                .slice(0, 12);
+
+            // Collect first visible text from body (trim and collapse white space)
+            let bodyText = '';
+            try {
+                bodyText = document.body.innerText || document.body.textContent || '';
+            } catch (e) {
+                bodyText = '';
+            }
+            bodyText = bodyText.replace(/\s+/g, ' ').trim();
+
+            // Keep a reasonably-sized snippet (max 8000 chars)
+            const textSnippet = bodyText.slice(0, 8000);
+
+            // Collect some prominent links (top nav / first 12 links)
+            const links = Array.from(document.querySelectorAll('a[href]'))
+                .map(a => ({ href: a.href, text: (a.innerText || a.getAttribute('title') || '').trim() }))
+                .filter(l => l.href && !l.href.startsWith('javascript:'))
+                .slice(0, 12);
+
+            return { title, url, description: metaDesc, headings, textSnippet, links };
+        } catch (e) {
+            return { title: document.title || '', url: window.location.href, description: '', headings: [], textSnippet: '', links: [] };
+        }
+    }
+
+    // Send the page context to the iframe when it loads and when the button is opened
+    function postPageContext() {
+        const ctx = extractPageContext();
+        try {
+            if (chatIframe && chatIframe.contentWindow) {
+                chatIframe.contentWindow.postMessage({ type: 'pageContext', data: ctx }, '*');
+            }
+        } catch (e) {
+            // ignore
+        }
+    }
+
+    chatIframe.addEventListener('load', () => postPageContext());
+
+    // Also send context when the chat is opened
+    const origToggle = chatButton.addEventListener;
+    // We already toggle chat inside chatButton click handler; hook into that by
+    // sending context right before opening the iframe (when chatButton is clicked)
+    chatButton.addEventListener('click', () => {
+        // Post context slightly after the click so iframe can be ready
+        setTimeout(postPageContext, 50);
+    });
 })();

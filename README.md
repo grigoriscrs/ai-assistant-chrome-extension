@@ -1,6 +1,6 @@
 # AI Website Assistant — Setup & API Key
 
-This extension uses Google's Generative Language API (Gemini) to provide search, generation and TTS features. To use it you must create a free API key in your Google Cloud project and save it to the extension's storage.
+This extension uses Google's Generative Language API (Gemini) to provide search. To use it you must create a free API key in your Google Cloud project and save it to the extension's storage.
 
 This README explains step-by-step how to:
 
@@ -11,20 +11,9 @@ This README explains step-by-step how to:
 
 ---
 
-## 1) Create a Google Cloud project & API key
+## 1) Create an API key
 
-1. Open the Google Cloud Console: https://console.cloud.google.com/
-2. Create or select a project.
-3. Enable billing for the project (some Generative API features require billing).
-4. Enable the Generative Language API (search for "Generative Language API" in the **APIs & Services → Library** and enable it for your project).
-5. Navigate to **APIs & Services → Credentials**.
-6. Click **Create credentials → API key**.
-7. Copy the newly-created API key string; you'll paste it into the extension.
-
-Notes:
-- If your project restricts keys by HTTP referrers or IPs, you may need to allow requests from your extension. For local testing, you can leave restrictions off or add appropriate restrictions later.
-
----
+1. Go to https://aistudio.google.com/ and create an API key.
 
 ## 2) Load the extension unpacked (development)
 
@@ -37,12 +26,7 @@ Notes:
 
 ## 3) Save the API key in the extension (Options page)
 
-This extension provides an Options page to save the API key to `chrome.storage.sync` so the background service worker can use it.
-
-1. Open the extension's details page in `chrome://extensions` and click **Extension options** (or right-click the extension's toolbar icon → **Options**).
-2. In the **API Key** input paste the key you copied from Google Cloud.
-3. Click **Save**. The extension stores the key in `chrome.storage.sync` under the key `apiKey`.
-4. If you ever need to remove the key, use the **Clear** button on the same Options page.
+At the extension, press the 3 dots (or right-click the extension's toolbar icon) and select **Options**. Paste your API key into the **API Key** field and click **Save**. The extension stores the key in `chrome.storage.sync` under the key `apiKey`.
 
 Troubleshooting:
 - If saving fails, make sure the extension is loaded unpacked and you're viewing the Options page for the correct extension.
@@ -54,7 +38,7 @@ Troubleshooting:
 
 1. With the extension loaded and the API key saved, open any website.
 2. Click the floating robot button to open the chat UI.
-3. Ask questions or click the brainstorm/search buttons.
+3. Ask questions or click the search button.
 
 If you see a message about the API key missing, open the Options page and confirm the key is present.
 
@@ -83,11 +67,3 @@ chrome.storage.sync.remove(['apiKey'], () => console.log('removed'));
 ```
 
 ---
-
-If you'd like, I can also:
-
-- Switch to using an Authorization header instead of query param for better security (if the API accepts it).
-- Add a short README section demonstrating how to rotate a compromised key.
-- Add a small UI confirmation that key validity is OK (a small test call when saving the key).
-
-Tell me which of those you'd like next.

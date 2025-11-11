@@ -1,5 +1,4 @@
-/* ---[ START: chat_ui.css ]--- */
-/* Reset and Font */
+
 :root {
     --blue-600: #2563eb;
     --purple-600: #9333ea;
@@ -141,8 +140,6 @@ html, body, #root {
     border-bottom-left-radius: 0;
 }
 
-/* play-audio styles removed (TTS no longer supported) */
-
 .sources-container {
     margin-top: 0.5rem;
     padding-top: 0.5rem;
@@ -246,15 +243,6 @@ html, body, #root {
     cursor: not-allowed;
 }
 
-#brainstorm-button {
-    background-color: var(--purple-600);
-    padding-left: 0.75rem;
-    padding-right: 0.75rem;
-}
-#brainstorm-button:hover:not(:disabled) {
-    background-color: #a855f7;
-}
-
 #search-button {
     background-color: var(--blue-600);
     padding-left: 1rem;
@@ -277,4 +265,3 @@ html, body, #root {
     to { transform: rotate(360deg); }
 }
 
-/* ---[ END: chat_ui.css ]--- */

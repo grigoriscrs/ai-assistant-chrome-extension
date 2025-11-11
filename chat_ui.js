@@ -1,27 +1,141 @@
-// ---[ START: Vanilla JS Application ]---
-// All JavaScript code is now in this separate file.
-
-// TTS removed — no helper functions here.
-
-
-// ---[ START: Main App Logic ]---
 document.addEventListener('DOMContentLoaded', () => {
     
-    // --- State ---
     let domain = "current page";
     let isLoading = false;
+    let pageContext = null; // populated by content_script via postMessage
 
-    // --- DOM Elements ---
+    // Helper: escape user/model text to HTML-safe text
+    function escapeHtml(str) {
+        return String(str || '')
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#39;');
+    }
+
+    // Convert plaintext (possibly containing **bold** or numbered/bulleted lists)
+    // into a small subset of safe HTML. This function escapes input first,
+    // then selectively inserts allowed tags (strong, ol, ul, li, p, br, a).
+    function formatAssistantText(text) {
+        if (!text) return '';
+
+        // 1) Escape everything first to avoid XSS
+        let s = escapeHtml(text);
+
+        // 2) Convert Markdown bold (**bold**) to <strong>...</strong>
+        s = s.replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
+
+        // 3) Normalize line endings and split into lines
+        const lines = s.replace(/\r\n/g, '\n').replace(/\r/g, '\n').split('\n');
+
+        const out = [];
+        let inOl = false;
+        let inUl = false;
+
+        function closeLists() {
+            if (inOl) { out.push('</ol>'); inOl = false; }
+            if (inUl) { out.push('</ul>'); inUl = false; }
+        }
+
+        for (let rawLine of lines) {
+            const line = rawLine.trim();
+            if (!line) {
+                // blank line -> paragraph break
+                closeLists();
+                out.push('<p></p>');
+                continue;
+            }
+
+            // Numbered list: lines starting with '1.' or '2)' etc
+            const numMatch = line.match(/^(\d+)[\.)]\s*(.*)$/);
+            if (numMatch) {
+                const num = numMatch[1];
+                const rest = numMatch[2] || '';
+                if (!inOl) { closeLists(); out.push('<ol>'); inOl = true; }
+                // bold the number inside the list item
+                out.push(`<li><strong>${num}.</strong> ${rest}</li>`);
+                continue;
+            }
+
+            // Bulleted list: -, *, •
+            const bulletMatch = line.match(/^[-\*•]\s+(.*)$/);
+            if (bulletMatch) {
+                const rest = bulletMatch[1];
+                if (!inUl) { closeLists(); out.push('<ul>'); inUl = true; }
+                out.push(`<li>${rest}</li>`);
+                continue;
+            }
+
+            // Auto-link simple URLs (http/https)
+            const linked = line.replace(/(https?:\/\/[^\s<>]+)/g, (m) => {
+                const href = m;
+                return `<a href="${href}" target="_blank" rel="noopener noreferrer">${href}</a>`;
+            });
+
+            // Regular paragraph line
+            closeLists();
+            out.push(`<p>${linked}</p>`);
+        }
+
+        closeLists();
+
+        // Join output and perform a final sanitize pass allowing only a small tag set
+        const rawHtml = out.join('');
+        return sanitizeHtml(rawHtml);
+    }
+
+    // Minimal sanitizer: allow only a small set of tags and a safe href on <a>
+    function sanitizeHtml(html) {
+        const template = document.createElement('template');
+        template.innerHTML = html || '';
+        const allowedTags = new Set(['STRONG','B','I','EM','P','BR','UL','OL','LI','A']);
+
+        function walk(node) {
+            const children = Array.from(node.childNodes);
+            for (const child of children) {
+                if (child.nodeType === Node.TEXT_NODE) continue;
+                if (child.nodeType === Node.ELEMENT_NODE) {
+                    if (!allowedTags.has(child.tagName)) {
+                        // unwrap the element but keep its children
+                        const frag = document.createDocumentFragment();
+                        while (child.firstChild) frag.appendChild(child.firstChild);
+                        child.parentNode.replaceChild(frag, child);
+                    } else {
+                        // sanitize attributes
+                        if (child.tagName === 'A') {
+                            const href = child.getAttribute('href') || '';
+                            if (!href.match(/^https?:\/\//) && !href.startsWith('mailto:')) {
+                                child.removeAttribute('href');
+                            }
+                            child.setAttribute('target', '_blank');
+                            child.setAttribute('rel', 'noopener noreferrer');
+                        } else {
+                            // remove all other attributes
+                            const attrs = Array.from(child.attributes);
+                            for (const a of attrs) child.removeAttribute(a.name);
+                        }
+                        walk(child);
+                    }
+                } else {
+                    // remove comments, processing instructions, etc.
+                    child.parentNode.removeChild(child);
+                }
+            }
+        }
+
+        walk(template.content);
+        return template.innerHTML;
+    }
+
     const chatContainer = document.getElementById('chat-container');
     const chatInput = document.getElementById('chat-input');
     const searchButton = document.getElementById('search-button');
-    const brainstormButton = document.getElementById('brainstorm-button');
     const formContainer = document.querySelector('.chat-input-form');
     const headerDomainSpan = document.getElementById('header-domain-span');
     const emptyChatDomainSpan = document.getElementById('empty-chat-domain-span');
     const headerIcon = document.querySelector('.header-icon'); // Using 'R' for Robot
 
-    // --- Initialization ---
     try {
         const urlParams = new URLSearchParams(window.location.search);
         domain = urlParams.get('domain') || "current page";
@@ -31,23 +145,18 @@ document.addEventListener('DOMContentLoaded', () => {
         console.error("Could not parse domain:", e);
     }
 
-    // --- Loading State ---
     function setLoading(loading) {
         isLoading = loading;
-        searchButton.disabled = loading;
-        brainstormButton.disabled = loading;
+    searchButton.disabled = loading;
         chatInput.disabled = loading;
 
         if (loading) {
-            // Show spinner on the active button, but we don't know which one was clicked yet
+            //show loading on pressed button
         } else {
-            // Reset both buttons to their icons
             searchButton.innerHTML = '➤';
-            brainstormButton.innerHTML = '✨';
         }
     }
 
-    // --- Add Message to UI ---
     function addMessageToUI(role, text, sources = []) {
         // Remove empty chat placeholder
         const emptyChat = document.querySelector('.empty-chat');
@@ -68,11 +177,15 @@ document.addEventListener('DOMContentLoaded', () => {
         bubble.className = `message-bubble ${role}`;
         
         const textElement = document.createElement('p');
-        textElement.textContent = text;
+        if (role === 'assistant' && text) {
+            // Format assistant text into safe HTML (bold, lists, links). This converts
+            // **bold** to <strong> and bolds numbered steps as requested.
+            textElement.innerHTML = formatAssistantText(text);
+        } else {
+            textElement.textContent = text;
+        }
         bubble.appendChild(textElement);
-        
-        // (TTS/play button removed) — assistant messages are text-only.
-        
+                
         // Add sources
         if (sources && sources.length > 0) {
             const sourcesContainer = document.createElement('div');
@@ -131,8 +244,35 @@ document.addEventListener('DOMContentLoaded', () => {
         chatContainer.appendChild(row);
         chatContainer.scrollTop = chatContainer.scrollHeight;
     }
+
+    // Build a short textual prefix from the page context to include in prompts.
+    function buildContextPrefix(maxChars = 4000) {
+        if (!pageContext) return '';
+        const parts = [];
+        if (pageContext.title) parts.push(`Page title: ${pageContext.title}`);
+        if (pageContext.url) parts.push(`Page URL: ${pageContext.url}`);
+        if (pageContext.description) parts.push(`Description: ${pageContext.description}`);
+        if (pageContext.headings && pageContext.headings.length) parts.push(`Headings: ${pageContext.headings.slice(0,8).join(' | ')}`);
+        if (pageContext.textSnippet) parts.push(`Page excerpt: ${pageContext.textSnippet.slice(0, Math.min(pageContext.textSnippet.length, maxChars))}`);
+        return parts.join('\n') + '\n\n';
+    }
+
+    // Receive page context from the content script
+    window.addEventListener('message', (e) => {
+        try {
+            const msg = e.data;
+            if (msg && msg.type === 'pageContext' && msg.data) {
+                pageContext = msg.data;
+                // Optionally update the header domain if missing
+                // headerDomainSpan.textContent = pageContext.title || domain;
+            }
+        } catch (err) {
+            // ignore
+        }
+    });
+
+    // (Prompt-instruction block removed — prompts will use only page context + the user's query)
     
-    // --- API Call Handlers ---
     async function handleSearch() {
         const query = chatInput.value.trim();
         if (!query || isLoading) return;
@@ -142,7 +282,8 @@ document.addEventListener('DOMContentLoaded', () => {
         addMessageToUI('user', query);
         showLoadingIndicator();
         
-        const finalSearchQuery = `${query} site:${domain}`;
+    const contextPrefix = buildContextPrefix(2000);
+    const finalSearchQuery = `${contextPrefix}${query} site:${domain}`;
         
         try {
             const response = await chrome.runtime.sendMessage({
@@ -156,52 +297,23 @@ document.addEventListener('DOMContentLoaded', () => {
             addMessageToUI('assistant', `Sorry, an error occurred: ${error.message}`);
         } finally {
             setLoading(false);
-            chatInput.value = ''; // Clear input
+            chatInput.value = ''; 
         }
     }
     
-    async function handleBrainstorm() {
-        const query = chatInput.value.trim();
-        if (!query || isLoading) return;
-        
-        setLoading(true);
-        brainstormButton.innerHTML = '<span class="spinner"></span>';
-        addMessageToUI('user', query);
-        showLoadingIndicator();
-        
-        const creativeQuery = `In the context of the website "${domain}", please brainstorm or answer the following: ${query}`;
-
-        try {
-            const response = await chrome.runtime.sendMessage({
-                type: "geminiCreative",
-                query: creativeQuery
-            });
-            if (response.error) throw new Error(response.error);
-            addMessageToUI('assistant', response.text, []);
-        } catch (error) {
-            console.error("Brainstorm error:", error);
-            addMessageToUI('assistant', `Sorry, an error occurred: ${error.message}`);
-        } finally {
-            setLoading(false);
-            chatInput.value = ''; // Clear input
-        }
-    }
+    // brainstorm button removed — creative/brainstorm flow disabled
     
-    // TTS/play audio removed — no handlePlayAudio function.
 
-    // --- Event Listeners ---
+
     searchButton.addEventListener('click', handleSearch);
-    brainstormButton.addEventListener('click', handleBrainstorm);
+    // brainstorm button removed
     
-    // Handle 'Enter' key press in input
     chatInput.addEventListener('keydown', (e) => {
         if (e.key === 'Enter' && !e.shiftKey) {
             e.preventDefault(); // Prevent new line
-            handleSearch(); // Default action is search
+            handleSearch();
         }
     });
     
-    // No TTS: no click handler for play buttons
 
 });
-// ---[ END: Main App Logic ]---
