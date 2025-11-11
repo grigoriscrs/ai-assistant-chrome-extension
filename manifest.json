@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
-  "name": "AI Website Assistant",
+  "name": "PagePilot AI",
   "version": "1.0",
-  "description": "An AI assistant that floats on any page and can answer questions about it.",
+  "description": "PagePilot AI — a floating page-aware assistant that helps you navigate and summarize web pages.",
   "permissions": [
     "storage",
     "activeTab",
@@ -36,14 +36,25 @@
         "chat_ui.css",
         "chat_ui.js",
         "options.html",
-        "options.js"
+        "options.js",
+        "gemini-logo.svg"
       ],
       "matches": [
         "<all_urls>"
       ]
     }
   ],
+  "icons": {
+    "16": "icons/icon-16.png",
+    "48": "icons/icon-48.png",
+    "128": "icons/icon-128.png"
+  },
   "action": {
-    "default_title": "AI Website Assistant"
+    "default_icon": {
+      "16": "icons/icon-16.png",
+      "48": "icons/icon-48.png",
+      "128": "icons/icon-128.png"
+    },
+    "default_title": "PagePilot AI"
   }
 }

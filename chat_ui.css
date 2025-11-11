@@ -1,7 +1,8 @@
 
 :root {
-    --blue-600: #2563eb;
-    --purple-600: #9333ea;
+    --accent-600: #7c3aed; /* primary vibrant purple */
+    --accent-500: #8b5cf6;
+    --accent-700: #6d28d9;
     --gray-50: #f9fafb;
     --gray-100: #f3f4f6;
     --gray-200: #e5e7eb;
@@ -52,12 +53,22 @@ html, body, #root {
 }
 
 .header-icon {
-    padding: 0.5rem;
-    background-color: var(--blue-600);
-    color: var(--white);
-    border-radius: 0.5rem;
-    font-size: 1rem;
-    line-height: 1;
+    width: 40px;
+    height: 40px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: linear-gradient(135deg, var(--accent-500), var(--accent-600));
+    border-radius: 50%;
+    overflow: hidden;
+    padding: 0;
+}
+.header-icon img,
+.header-icon svg {
+    width: 100%;
+    height: 100%;
+    display: block;
+    object-fit: cover;
 }
 
 .header-title {
@@ -129,7 +140,7 @@ html, body, #root {
 }
 
 .message-bubble.user {
-    background-color: var(--blue-600);
+    background: linear-gradient(90deg, var(--accent-500), var(--accent-600));
     color: var(--white);
     border-bottom-right-radius: 0;
 }
@@ -138,6 +149,13 @@ html, body, #root {
     color: var(--gray-800);
     border: 1px solid var(--gray-200);
     border-bottom-left-radius: 0;
+}
+
+/* Bold ordered-list markers for assistant replies so step numbers appear bold
+   without duplicating numbers in the content. */
+.message-bubble.assistant ol li::marker {
+    font-weight: 700;
+    color: var(--accent-700);
 }
 
 .sources-container {
@@ -244,12 +262,12 @@ html, body, #root {
 }
 
 #search-button {
-    background-color: var(--blue-600);
+    background: linear-gradient(90deg, var(--accent-500), var(--accent-600));
     padding-left: 1rem;
     padding-right: 1rem;
 }
 #search-button:hover:not(:disabled) {
-    background-color: #3b82f6;
+    background: linear-gradient(90deg, var(--accent-600), var(--accent-700));
 }
 
 .spinner {
@@ -264,4 +282,45 @@ html, body, #root {
 @keyframes spin {
     to { transform: rotate(360deg); }
 }
+
+/* Header three-dots menu */
+.header-menu-container { margin-left: auto; position: relative; }
+.menu-btn {
+    display: inline-flex;
+    gap: 6px;
+    align-items: center;
+    justify-content: center;
+    padding: 6px 8px;
+    background: var(--gray-100); /* subtle grey button */
+    border: 1px solid var(--gray-200);
+    border-radius: 8px;
+    cursor: pointer;
+}
+.menu-btn .dot { width: 5px; height: 5px; background: var(--gray-600); border-radius: 50%; display: inline-block; }
+.menu-dropdown {
+    position: absolute;
+    right: 0;
+    top: 44px;
+    min-width: 180px;
+    background: var(--white);
+    border: 1px solid var(--gray-200);
+    box-shadow: var(--shadow-lg);
+    border-radius: 8px;
+    padding: 0.5rem;
+    z-index: 100000;
+}
+.menu-row { display:flex; align-items:center; gap:8px; padding:6px 4px; }
+.menu-row input { width:16px; height:16px; }
+.menu-delete-btn {
+    display:block;
+    width:100%;
+    margin-top:6px;
+    padding:8px 10px;
+    background: linear-gradient(90deg, var(--accent-500), var(--accent-600));
+    color: white;
+    border: none;
+    border-radius: 6px;
+    cursor: pointer;
+}
+.menu-delete-btn:hover { filter: brightness(0.95); }
 

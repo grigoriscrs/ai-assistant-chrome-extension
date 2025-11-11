@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg width="64" height="64" viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
+  <defs>
+    <linearGradient id="bgGradient" x1="0" y1="0" x2="64" y2="64" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#4F46E5"/>
+      <stop offset="1" stop-color="#9333EA"/>
+    </linearGradient>
+    <linearGradient id="gradient1" x1="17" y1="15" x2="47" y2="35" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#8B5CF6"/>
+      <stop offset="1" stop-color="#C084FC"/>
+    </linearGradient>
+    <linearGradient id="gradient2" x1="21.5" y1="25.5" x2="47" y2="45.5" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#60A5FA"/>
+      <stop offset="1" stop-color="#3B82F6"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Circular background -->
+  <circle cx="32" cy="32" r="32" fill="url(#bgGradient)" />
+
+  <!-- Chat bubble glyphs -->
+  <g>
+    <path d="M47 17.5C47 16.1193 45.8807 15 44.5 15H19.5C18.1193 15 17 16.1193 17 17.5V32.5C17 33.8807 18.1193 35 19.5 35H32.5L38 41V35H44.5C45.8807 35 47 33.8807 47 32.5V17.5Z" fill="url(#gradient1)"/>
+    <path d="M44.5 28C44.5 26.6193 43.3807 25.5 42 25.5H24C22.6193 25.5 21.5 26.6193 21.5 28V43C21.5 44.3807 22.6193 45.5 24 45.5H37L42.5 51V45.5H44.5C45.8807 45.5 47 44.3807 47 43V28H44.5Z" fill="url(#gradient2)"/>
+  </g>
+
+</svg>

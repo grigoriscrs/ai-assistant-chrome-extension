@@ -1,4 +1,4 @@
-# AI Website Assistant — Setup & API Key
+# PagePilot AI — Setup & API Key
 
 This extension uses Google's Generative Language API (Gemini) to provide search. To use it you must create a free API key in your Google Cloud project and save it to the extension's storage.
 

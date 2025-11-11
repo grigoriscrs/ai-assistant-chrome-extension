@@ -4,7 +4,7 @@
     // 1. Create the toggle button (draggable along left/right sides)
     const BASE_MARGIN = 20; // base distance from edge when snapped
     const EXTRA_PUSH = 8; // extra inward push to avoid scrollbars
-    const BTN_SIZE = 60; // px
+    const BTN_SIZE = 72; // px (increased size)
 
     function getScrollbarWidth() {
         return Math.max(0, window.innerWidth - document.documentElement.clientWidth);
@@ -16,15 +16,46 @@
         return BASE_MARGIN;
     }
 
-    const chatButton = document.createElement('button');
-    chatButton.className = 'ai-chat-button';
-    chatButton.innerHTML = `<i class="fa-solid fa-robot"></i>`; // Font Awesome icon
+        const chatButton = document.createElement('button');
+        chatButton.className = 'ai-chat-button';
+        // Inline SVG logo to avoid external fetches and CSP issues
+        const LOGO_SVG = `
+            <svg width="100%" height="100%" preserveAspectRatio="xMidYMid slice" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg" style="display:block;border-radius:50%;overflow:hidden;">
+            <!-- I've changed the background from a <rect> to a <circle> -->
+            <circle cx="32" cy="32" r="32" fill="url(#bgGradient)"/>
+            <defs>
+            <linearGradient id="bgGradient" x1="0" y1="0" x2="64" y2="64" gradientUnits="userSpaceOnUse">
+            <stop stop-color="#4F46E5"/>
+            <stop offset="1" stop-color="#9333EA"/>
+            </linearGradient>
+            </defs>
+            <g>
+            <!-- The chat bubble icons are unchanged -->
+            <path d="M47 17.5C47 16.1193 45.8807 15 44.5 15H19.5C18.1193 15 17 16.1193 17 17.5V32.5C17 33.8807 18.1193 35 19.5 35H32.5L38 41V35H44.5C45.8807 35 47 33.8807 47 32.5V17.5Z" fill="url(#gradient1)"/>
+            <path d="M44.5 28C44.5 26.6193 43.3807 25.5 42 25.5H24C22.6193 25.5 21.5 26.6193 21.5 28V43C21.5 44.3807 22.6193 45.5 24 45.5H37L42.5 51V45.5H44.5C45.8807 45.5 47 44.3807 47 43V28H44.5Z" fill="url(#gradient2)"/>
+            </g>
+            <defs>
+            <linearGradient id="gradient1" x1="17" y1="15" x2="47" y2="35" gradientUnits="userSpaceOnUse">
+            <stop stop-color="#8B5CF6"/>
+            <stop offset="1" stop-color="#C084FC"/>
+            </linearGradient>
+            <linearGradient id="gradient2" x1="21.5" y1="25.5" x2="47" y2="45.5" gradientUnits="userSpaceOnUse">
+            <stop stop-color="#60A5FA"/>
+            <stop offset="1" stop-color="#3B82F6"/>
+            </linearGradient>
+            </defs>
+            </svg>
+            `;
+        chatButton.innerHTML = LOGO_SVG;
+        // ensure the SVG fills the circular button and gets clipped to the circle
+        chatButton.style.overflow = 'hidden';
     Object.assign(chatButton.style, {
         position: 'fixed',
         width: BTN_SIZE + 'px',
         height: BTN_SIZE + 'px',
         borderRadius: '50%',
-        backgroundColor: '#007aff',
+    backgroundColor: 'transparent',
+    padding: '0',
         color: 'white',
         border: 'none',
         boxShadow: '0 6px 18px rgba(0,0,0,0.22)',
@@ -48,6 +79,33 @@
     chatButton.style.top = topPos + 'px';
     chatButton.style.left = initialLeft + 'px';
 
+    // State key for this hostname - persist open state and button position so chat
+    // can survive navigation within the same site (same hostname).
+    const stateKey = `pagepilot_state_${window.location.hostname}`;
+
+    // Try to restore saved state (position & open-state)
+    try {
+        chrome.storage.local.get([stateKey], (res) => {
+            const st = res && res[stateKey];
+            if (st) {
+                try {
+                    if (typeof st.left === 'number') chatButton.style.left = st.left + 'px';
+                    if (typeof st.top === 'number') chatButton.style.top = st.top + 'px';
+                    if (st.currentSide) currentSide = st.currentSide;
+                    // if previously open, open now (after elements are added)
+                    if (st.isOpen) {
+                        // small timeout to allow iframe to be ready
+                        setTimeout(() => {
+                            if (!isChatOpen) toggleChat();
+                        }, 60);
+                    }
+                } catch (e) { /* ignore */ }
+            }
+        });
+    } catch (e) {
+        // ignore
+    }
+
     // 2. Create the chat iframe
     const chatIframe = document.createElement('iframe');
     const currentDomain = window.location.hostname;
@@ -61,16 +119,15 @@
         boxShadow: '0 10px 30px rgba(0,0,0,0.25)',
         display: 'none',
         zIndex: '99999',
-        transition: 'opacity 0.18s ease, top 0.18s ease'
+        // We'll animate opacity and transform for a smooth open/close
+        transition: 'opacity 220ms cubic-bezier(.2,.9,.2,1), transform 220ms cubic-bezier(.2,.9,.2,1), top 180ms ease'
     });
+    // start hidden and slightly scaled/translated so opening animates in
+    chatIframe.style.opacity = '0';
+    chatIframe.style.transform = 'translateY(8px) scale(0.96)';
 
-    // 3. Add Font Awesome link to the page's head (if not already present)
-    if (!document.querySelector('link[href*="font-awesome"]') && !document.querySelector('link[href*="fontawesome"]')) {
-        const fontAwesomeLink = document.createElement('link');
-        fontAwesomeLink.rel = 'stylesheet';
-        fontAwesomeLink.href = 'https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css';
-        document.head.appendChild(fontAwesomeLink);
-    }
+    // 3. Do NOT inject external fonts (Font Awesome) — pages may have restrictive CSP.
+    // We'll use inline SVG icons to avoid CSP violations.
 
     // Helper: clamp
     function clamp(v, a, b) { return Math.min(Math.max(v, a), b); }
@@ -99,19 +156,33 @@
     function toggleChat() {
         isChatOpen = !isChatOpen;
         if (isChatOpen) {
+            // prepare and show; animate into view
             chatIframe.style.display = 'block';
-            chatButton.innerHTML = `<i class="fa-solid fa-xmark"></i>`;
-            // Run position update, then run it again on the next frame to ensure
-            // any layout/transition from the button snap has settled. This fixes
-            // cases where opening immediately after a drag uses stale coordinates.
+            // inline close/X icon (no external fonts)
+            // inner circular close icon (white circle with purple X) sized to fill the button
+            chatButton.innerHTML = `<svg viewBox="0 0 64 64" width="100%" height="100%" xmlns="http://www.w3.org/2000/svg" style="display:block;border-radius:50%;overflow:hidden;">
+                <circle cx="32" cy="32" r="32" fill="#ffffff"/>
+                <path d="M20 20 L44 44 M44 20 L20 44" stroke="#7c3aed" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>`;
+            // Position before animating
             updateIframePosition();
+            // trigger animation on next frame
             requestAnimationFrame(() => {
-                updateIframePosition();
+                chatIframe.style.transform = 'translateY(0) scale(1)';
                 chatIframe.style.opacity = '1';
+                // ensure final position after any layout
+                requestAnimationFrame(updateIframePosition);
             });
         } else {
-            chatIframe.style.display = 'none';
-            chatButton.innerHTML = `<i class="fa-solid fa-robot"></i>`;
+            // animate out then hide
+            chatIframe.style.transform = 'translateY(8px) scale(0.96)';
+            chatIframe.style.opacity = '0';
+            // after the transition, hide the iframe to remove it from flow
+            setTimeout(() => {
+                try { chatIframe.style.display = 'none'; } catch (e) {}
+            }, 240);
+            // restore logo image
+            chatButton.innerHTML = LOGO_SVG;
         }
     }
 
@@ -148,6 +219,17 @@
             toggleChat();
         }
     });
+
+    // Whenever the chat is toggled, persist the open-state immediately
+    const origToggleChat = toggleChat;
+    toggleChat = function() {
+        origToggleChat();
+        try {
+            const toSave = {};
+            toSave[stateKey] = { isOpen: isChatOpen, left: parseInt(chatButton.style.left,10) || 0, top: parseInt(chatButton.style.top,10) || 0, currentSide };
+            chrome.storage.local.set(toSave, () => {});
+        } catch (e) {}
+    };
 
     // 4. Dragging behavior using Pointer Events (unified mouse/touch)
     let startX = 0, startY = 0, origLeft = 0, origTop = 0;
@@ -220,6 +302,15 @@
         lastSnapTime = Date.now();
         suppressClickUntil = Date.now() + SNAP_DURATION;
 
+        // Persist button position & side & open-state for this hostname
+        try {
+            const toSave = {};
+            toSave[stateKey] = { isOpen: isChatOpen, left: parseInt(chatButton.style.left,10) || 0, top: parseInt(chatButton.style.top,10) || 0, currentSide };
+            chrome.storage.local.set(toSave, () => { /* best-effort */ });
+        } catch (e) {
+            // ignore
+        }
+
         // If chat is open, animate the iframe in sync with the button snap so it
         // stays adjacent to the button and doesn't jump to the click location.
         if (isChatOpen) {
@@ -250,6 +341,13 @@
                 chatIframe.style.transition = 'opacity 0.18s ease, top 0.18s ease';
             }, SNAP_DURATION + 10);
         }
+
+        // Persist button position & side & open-state for this hostname (also when drag ends)
+        try {
+            const toSave = {};
+            toSave[stateKey] = { isOpen: isChatOpen, left: parseInt(chatButton.style.left,10) || 0, top: parseInt(chatButton.style.top,10) || 0, currentSide };
+            chrome.storage.local.set(toSave, () => { /* best-effort */ });
+        } catch (e) {}
 
         isDragging = false;
     });
